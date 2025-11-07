@@ -1,0 +1,31 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    build:
+      # https://github.com/microsoft/mssql-docker/tree/master/linux/preview/examples/mssql-customize
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/mssql/server:2025-latest
+
+        USER root
+
+        # Create a config directory
+        RUN mkdir -p /usr/config
+        WORKDIR /usr/config
+
+        # Bundle config source
+        COPY .docker/mssql /usr/config
+
+        # Grant permissions for to our scripts to be executable
+        RUN chmod +x /usr/config/entrypoint.sh
+        RUN chmod +x /usr/config/configure-db.sh
+
+        ENTRYPOINT ["./entrypoint.sh"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "HatOgBriller87"
+      MSSQL_PIDL: "Evaluation"
+    ports:
+      - "1433"
+    volumes:
+      # Initialize with sql scripts from .docker/mssql/init
+      - .docker/mssql/init:/docker-entrypoint-initdb.d
